@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# talkdoc: YouTube playlist -> slide-by-slide transcript docs.   Usage: talkdoc <command> [batch-dir]   (see: talkdoc help)
+set -e
+TD="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+M="$TD/modules"; P="$TD/pipelines"
+cmd="${1:-help}"; shift || true
+
+case "$cmd" in
+  help|-h|--help|"") ;;
+  deps) exec "$TD/lib/deps.sh" "${1:-all}" ;;
+  doctor) exec "$TD/lib/deps.sh" check ;;
+  *) if [ -n "${1:-}" ]; then export BATCH="$1"; fi ;;   # optional batch-dir argument
+esac
+
+source "$TD/lib/common.sh"
+case "$cmd" in
+  list)           exec "$M/fetch/list.sh" ;;
+  captions)       exec "$M/fetch/captions.sh" ;;
+  download)       exec "$M/fetch/download.sh" ;;
+  audio)          exec "$M/audio/run.sh" ;;
+  transcribe)     exec "$M/transcribe/run.sh" ;;
+  check)          exec python3 "$M/transcribe/check.py" "$BATCH" ;;
+  frames)         exec "$M/frames/run.sh" ;;
+  align)          exec "$M/align/run.sh" ;;
+  docs)           exec "$(td_bin python)" "$M/docs/build_md.py" "$BATCH" ;;
+  html)           exec "$(td_bin python)" "$M/docs/build_html.py" "$BATCH" ;;
+  verify)         exec "$M/verify/run.sh" ;;
+  prompt)         exec "$M/prompt/run.sh" ;;
+  fetch)          exec "$P/fetch.sh" ;;
+  transcribe-all) exec "$P/transcribe.sh" ;;
+  frames-docs)    exec "$P/frames-docs.sh" ;;
+  rebuild)        exec "$P/rebuild.sh" ;;
+  run-all)        exec "$P/run-all.sh" ;;
+  help|-h|--help|"")
+    cat <<'HELP'
+talkdoc <command> [batch-dir]
+
+Dependencies install themselves on first use: talkdoc cache -> system tool -> install into the cache.
+  talkdoc deps [all|check|venv|whisper|ffmpeg|model]   install now (FORCE=1 reinstalls)
+  talkdoc doctor                                       show what is present
+
+Modules (one step each):
+  list  captions  download  audio  transcribe  check  frames  align  docs  html  verify  prompt
+
+Pipelines:
+  fetch  transcribe-all  frames-docs  rebuild  run-all
+
+Config: talkdoc.conf (any value can be overridden by an env var). Docs: README.md
+HELP
+    ;;
+  *) echo "unknown command: $cmd (try: talkdoc help)" >&2; exit 2 ;;
+esac

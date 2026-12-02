@@ -1,0 +1,12 @@
+# Generated data lives in the batch dir, never in this repo
+*.mp4
+*.wav
+*.srt
+*.part
+*.log
+.archive*.txt
+video-doc/
+audio/
+logs/
+__pycache__/
+.venv/
